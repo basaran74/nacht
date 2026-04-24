@@ -209,13 +209,25 @@
     margin-bottom:10px;
   }
 
-  .event-venue {
+  .event-meta {
     font-family:'DM Mono',monospace;
     font-size:10px;
     letter-spacing:0.12em;
     text-transform:uppercase;
     color:var(--muted);
     margin-bottom:5px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .event-meta-sep {
+    color: var(--border);
+  }
+
+  .event-date-badge {
+    color: var(--accent);
+    opacity: 0.7;
   }
 
   .event-name { font-size:16px; font-weight:700; letter-spacing:-0.01em; line-height:1.2; }
@@ -229,6 +241,7 @@
     flex-shrink:0;
   }
   .event-time .time-main { display:block; font-size:14px; color:var(--text); font-weight:500; }
+  .event-time .time-date { display:block; font-size:9px; color:var(--muted); margin-top:2px; }
 
   .event-bottom {
     display:flex;
@@ -456,32 +469,53 @@
   // ── STATE ────────────────────────────────────────────────────────────────────
   let allEvents      = [];
   let allVenues      = [];
-  let venueTicketMap = {}; // clubName -> ticket URL
+  let venueTicketMap = {};
   let activeFilter   = 'today';
   let activeType     = 'clubs';
 
   // ── DATE HELPERS ─────────────────────────────────────────────────────────────
-  const DAYS   = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
-  const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const DAYS_LONG  = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const DAYS_SHORT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const MONTHS     = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const MONTHS_SHORT = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 
-  function formatDate(d) {
-    return `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  function formatDateLong(d) {
+    return `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  }
+
+  // Nachtleben-Logik: vor 10 Uhr morgens = noch "heute Nacht" vom Vortag
+  function getNightlifeDate() {
+    const now = new Date();
+    if (now.getHours() < 10) {
+      const yesterday = new Date(now);
+      yesterday.setDate(yesterday.getDate() - 1);
+      return yesterday;
+    }
+    return now;
   }
 
   function isToday(dateStr) {
-    return new Date(dateStr).toDateString() === new Date().toDateString();
+    const d = new Date(dateStr);
+    const ref = getNightlifeDate();
+    return d.toDateString() === ref.toDateString();
   }
 
   function isThisWeekend(dateStr) {
     const d = new Date(dateStr);
     if (![5,6,0].includes(d.getDay())) return false;
     const diff = (d - new Date()) / (1000*60*60*24);
-    return diff >= 0 && diff <= 3;
+    return diff >= -1 && diff <= 3;
   }
 
   function isThisWeek(dateStr) {
     const diff = (new Date(dateStr) - new Date()) / (1000*60*60*24);
-    return diff >= 0 && diff <= 7;
+    return diff >= -1 && diff <= 7;
+  }
+
+  // Format event date for display on card: "Fr 25. Apr"
+  function formatEventDate(dateStr) {
+    const d = new Date(dateStr);
+    return `${DAYS_SHORT[d.getDay()]} ${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]}`;
   }
 
   // ── AIRTABLE FETCH ───────────────────────────────────────────────────────────
@@ -529,8 +563,8 @@
       const venueName = f.Club || '—';
       const setTime   = f['Set Times'] || '—';
       const artists   = f.Artists || '—';
+      const dateLabel = f.Date ? formatEventDate(f.Date) : '—';
 
-      // Club ticket shop from venueTicketMap, fallback to RA link
       const ticketUrl = venueTicketMap[venueName] || f['Ticket URL'] || null;
 
       return `
@@ -538,11 +572,16 @@
           ${featured ? '<div class="featured-badge">Featured</div>' : ''}
           <div class="event-top">
             <div>
-              <div class="event-venue">${venueName}</div>
+              <div class="event-meta">
+                <span>${venueName}</span>
+                <span class="event-meta-sep">·</span>
+                <span class="event-date-badge">${dateLabel}</span>
+              </div>
               <div class="event-name">${f['Event Name'] || 'Unbekanntes Event'}</div>
             </div>
             <div class="event-time">
               <span class="time-main">${setTime}</span>
+              <span class="time-date">${dateLabel}</span>
             </div>
           </div>
           <div class="event-bottom">
@@ -604,7 +643,8 @@
   }
 
   function updateDateDisplay() {
-    document.getElementById('dateMain').textContent = formatDate(new Date());
+    const ref = getNightlifeDate();
+    document.getElementById('dateMain').textContent = formatDateLong(ref);
     const events = filterEvents();
     document.getElementById('dateSub').textContent =
       `${events.length} Event${events.length !== 1 ? 's' : ''} ${
@@ -624,7 +664,6 @@
       allEvents = eventRecords;
       allVenues = venueRecords;
 
-      // Build club name -> ticket URL lookup
       venueRecords.forEach(v => {
         const name = v.fields.Name;
         const url  = v.fields.Tickets;
