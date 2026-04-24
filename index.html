@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NACHT. Frankfurt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: #222222;
+    --text: #f0ece4;
+    --muted: #555555;
+    --accent: #c8f060;
+    --red: #ff4d2e;
+    --blue: #60b4f0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(8,8,8,0.93);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.15em; }
+  .logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 14px; }
+
+  .city-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.3; transform:scale(0.6); }
+  }
+
+  .date-bar {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  .date-main { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .date-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .filters {
+    display: flex;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+
+  .filter-tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .filter-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .filter-tab:hover { color: var(--text); }
+
+  .type-toggle {
+    display: flex;
+    gap: 8px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .toggle-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .toggle-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 20px 24px 8px;
+  }
+
+  .event-list {
+    padding: 8px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .event-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(6px);
+    animation: fadeUp 0.3s forwards;
+  }
+
+  .event-card:nth-child(1){animation-delay:.04s}
+  .event-card:nth-child(2){animation-delay:.08s}
+  .event-card:nth-child(3){animation-delay:.12s}
+  .event-card:nth-child(4){animation-delay:.16s}
+  .event-card:nth-child(5){animation-delay:.20s}
+  .event-card:nth-child(6){animation-delay:.24s}
+
+  @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+
+  .event-card::before {
+    content:'';
+    position:absolute;
+    left:0; top:0; bottom:0;
+    width:3px;
+    background:transparent;
+    transition:background 0.15s;
+  }
+
+  .event-card:hover { background: var(--surface2); border-color: #2a2a2a; }
+  .event-card:hover::before { background: var(--accent); }
+  .event-card.featured::before { background: var(--accent); }
+
+  .featured-badge {
+    font-family:'DM Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:5px;
+  }
+
+  .event-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+    margin-bottom:10px;
+  }
+
+  .event-venue {
+    font-family:'DM Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:5px;
+  }
+
+  .event-name { font-size:16px; font-weight:700; letter-spacing:-0.01em; line-height:1.2; }
+
+  .event-time {
+    font-family:'DM Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    white-space:nowrap;
+    text-align:right;
+    flex-shrink:0;
+  }
+  .event-time .time-main { display:block; font-size:14px; color:var(--text); font-weight:500; }
+
+  .event-bottom {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .event-artists { font-size:13px; color:var(--muted); }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+
+  .tag {
+    font-family:'DM Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:3px 8px;
+    border:1px solid var(--border);
+    color:var(--muted);
+    border-radius:1px;
+  }
+
+  .tag-house     { border-color:#c8f06040; color:#c8f060aa; }
+  .tag-techno    { border-color:#ff4d2e40; color:#ff4d2eaa; }
+  .tag-electro   { border-color:#60b4f040; color:#60b4f0aa; }
+  .tag-minimal   { border-color:#ffffff20; color:#aaaaaa; }
+  .tag-deephouse { border-color:#c8f06030; color:#c8f060aa; }
+
+  .ticket-btn {
+    font-family:'DM Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:7px 14px;
+    background:var(--accent);
+    color:var(--bg);
+    border:none;
+    cursor:pointer;
+    border-radius:1px;
+    font-weight:500;
+    white-space:nowrap;
+    transition:opacity 0.15s;
+    text-decoration:none;
+    display:inline-block;
+  }
+  .ticket-btn:hover { opacity:0.8; }
+
+  .bar-grid {
+    padding: 8px 24px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .bar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    opacity:0;
+    animation: fadeUp 0.3s forwards;
+  }
+  .bar-card:nth-child(1){animation-delay:.28s}
+  .bar-card:nth-child(2){animation-delay:.32s}
+  .bar-card:nth-child(3){animation-delay:.36s}
+  .bar-card:nth-child(4){animation-delay:.40s}
+  .bar-card:hover { background: var(--surface2); border-color:#2a2a2a; }
+
+  .bar-type {
+    font-family:'DM Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .bar-name { font-size:15px; font-weight:700; margin-bottom:4px; }
+  .bar-area { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); }
+  .bar-open {
+    display:inline-block;
+    margin-top:8px;
+    font-family:'DM Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.1em;
+    color:var(--accent);
+    text-transform:uppercase;
+  }
+
+  .loading {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:60px 24px;
+    gap:16px;
+    color:var(--muted);
+  }
+  .loading-spinner {
+    width:28px; height:28px;
+    border:2px solid var(--border);
+    border-top-color:var(--accent);
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text {
+    font-family:'DM Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+  }
+
+  .empty {
+    padding:48px 24px;
+    text-align:center;
+    color:var(--muted);
+    font-family:'DM Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+  }
+
+  .error-banner {
+    margin:16px 24px;
+    padding:12px 16px;
+    border:1px solid #ff4d2e40;
+    background:#ff4d2e10;
+    color:#ff4d2eaa;
+    font-family:'DM Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    display:none;
+  }
+
+  footer {
+    padding:28px 24px;
+    border-top:1px solid var(--border);
+    margin-top:24px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .footer-logo { font-size:14px; font-weight:800; letter-spacing:0.15em; color:var(--muted); }
+  .footer-text { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:0.08em; }
+
+  @media (max-width: 480px) {
+    header { padding:16px; }
+    .date-bar { padding:14px 16px; }
+    .date-main { font-size:22px; }
+    .filters { padding:0 16px; }
+    .type-toggle { padding:12px 16px; }
+    .section-label { padding:16px 16px 6px; }
+    .event-list { padding:6px 16px 12px; }
+    .bar-grid { padding:6px 16px 20px; grid-template-columns:1fr; }
+    .event-name { font-size:14px; }
+    footer { padding:20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">NACHT<span>.</span></div>
+  <div class="header-right">
+    <span class="city-tag">Frankfurt am Main</span>
+    <div class="live-dot"></div>
+  </div>
+</header>
+
+<div class="date-bar">
+  <span class="date-main" id="dateMain">—</span>
+  <span class="date-sub" id="dateSub">Wird geladen…</span>
+</div>
+
+<div class="filters">
+  <button class="filter-tab active" data-filter="today">Heute Nacht</button>
+  <button class="filter-tab" data-filter="weekend">Wochenende</button>
+  <button class="filter-tab" data-filter="week">Diese Woche</button>
+</div>
+
+<div class="type-toggle">
+  <button class="toggle-btn active" data-type="clubs">Clubs</button>
+  <button class="toggle-btn" data-type="bars">Bars</button>
+  <button class="toggle-btn" data-type="all">Alle</button>
+</div>
+
+<div class="error-banner" id="errorBanner"></div>
+
+<div id="clubsSection">
+  <div class="section-label" id="clubsLabel">Clubs</div>
+  <div class="event-list" id="eventList">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <span class="loading-text">Events werden geladen…</span>
+    </div>
+  </div>
+</div>
+
+<div id="barsSection">
+  <div class="section-label" id="barsLabel">Bars — Offen heute Nacht</div>
+  <div class="bar-grid" id="barGrid">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <span class="loading-text">Bars werden geladen…</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">NACHT.</div>
+  <div class="footer-text">Frankfurt am Main · Jede Woche aktuell</div>
+</footer>
+
+<script>
+  // ── CONFIG ───────────────────────────────────────────────────────────────────
+  const CONFIG = {
+    baseId: 'appPpwolnc7tMaviQ',
+    token:  'patDjtPXTjiMB8RhJ.c28843085d851aacc72136db53c7cf24c14b398a2aa927ffcdbe21a05950b9c5',
+    tables: { events: 'Events', venues: 'Venues' }
+  };
+
+  // ── STATE ────────────────────────────────────────────────────────────────────
+  let allEvents      = [];
+  let allVenues      = [];
+  let venueTicketMap = {}; // clubName -> ticket URL
+  let activeFilter   = 'today';
+  let activeType     = 'clubs';
+
+  // ── DATE HELPERS ─────────────────────────────────────────────────────────────
+  const DAYS   = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+  function formatDate(d) {
+    return `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  }
+
+  function isToday(dateStr) {
+    return new Date(dateStr).toDateString() === new Date().toDateString();
+  }
+
+  function isThisWeekend(dateStr) {
+    const d = new Date(dateStr);
+    if (![5,6,0].includes(d.getDay())) return false;
+    const diff = (d - new Date()) / (1000*60*60*24);
+    return diff >= 0 && diff <= 3;
+  }
+
+  function isThisWeek(dateStr) {
+    const diff = (new Date(dateStr) - new Date()) / (1000*60*60*24);
+    return diff >= 0 && diff <= 7;
+  }
+
+  // ── AIRTABLE FETCH ───────────────────────────────────────────────────────────
+  async function fetchTable(tableName) {
+    let url = `https://api.airtable.com/v0/${CONFIG.baseId}/${encodeURIComponent(tableName)}`;
+    const res = await fetch(url, { headers: { 'Authorization': `Bearer ${CONFIG.token}` } });
+    if (!res.ok) throw new Error(`Airtable error: ${res.status}`);
+    const data = await res.json();
+    let records = data.records || [];
+    let offset = data.offset;
+    while (offset) {
+      const next = await fetch(`${url}?offset=${offset}`, { headers: { 'Authorization': `Bearer ${CONFIG.token}` } });
+      const nd = await next.json();
+      records = records.concat(nd.records || []);
+      offset = nd.offset;
+    }
+    return records;
+  }
+
+  // ── RENDER EVENTS ────────────────────────────────────────────────────────────
+  function getTagClass(tag) {
+    const t = tag.toLowerCase().replace(/\s/g,'');
+    if (t.includes('house') && t.includes('deep')) return 'tag-deephouse';
+    if (t.includes('house'))   return 'tag-house';
+    if (t.includes('techno'))  return 'tag-techno';
+    if (t.includes('electro')) return 'tag-electro';
+    if (t.includes('minimal')) return 'tag-minimal';
+    return '';
+  }
+
+  function renderEvents(events) {
+    const list = document.getElementById('eventList');
+    if (!events.length) {
+      list.innerHTML = '<div class="empty">Keine Events gefunden.</div>';
+      return;
+    }
+
+    list.innerHTML = events.map((ev, i) => {
+      const f         = ev.fields;
+      const featured  = f.Featured ? 'featured' : '';
+      const tags      = (f['Genre Tags'] || []).map(t =>
+        `<span class="tag ${getTagClass(t)}">${t}</span>`
+      ).join('');
+
+      const venueName = f.Club || '—';
+      const setTime   = f['Set Times'] || '—';
+      const artists   = f.Artists || '—';
+
+      // Club ticket shop from venueTicketMap, fallback to RA link
+      const ticketUrl = venueTicketMap[venueName] || f['Ticket URL'] || null;
+
+      return `
+        <div class="event-card ${featured}" style="animation-delay:${i*0.05}s">
+          ${featured ? '<div class="featured-badge">Featured</div>' : ''}
+          <div class="event-top">
+            <div>
+              <div class="event-venue">${venueName}</div>
+              <div class="event-name">${f['Event Name'] || 'Unbekanntes Event'}</div>
+            </div>
+            <div class="event-time">
+              <span class="time-main">${setTime}</span>
+            </div>
+          </div>
+          <div class="event-bottom">
+            <div>
+              <div class="event-artists">${Array.isArray(artists) ? artists.join(', ') : artists}</div>
+              ${tags ? `<div class="tags">${tags}</div>` : ''}
+            </div>
+            ${ticketUrl ? `<a class="ticket-btn" href="${ticketUrl}" target="_blank" rel="noopener">Tickets</a>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── RENDER BARS ──────────────────────────────────────────────────────────────
+  function renderBars(venues) {
+    const grid = document.getElementById('barGrid');
+    const bars = venues.filter(v => v.fields.Type === 'Bar' && v.fields.Active !== false);
+    if (!bars.length) {
+      grid.innerHTML = '<div class="empty">Keine Bars gefunden.</div>';
+      return;
+    }
+    grid.innerHTML = bars.map((bar, i) => {
+      const f = bar.fields;
+      return `
+        <div class="bar-card" style="animation-delay:${(i*0.05)+0.3}s">
+          <div class="bar-type">Bar · Aperitivo</div>
+          <div class="bar-name">${f.Name}</div>
+          <div class="bar-area">${f.Area || ''}</div>
+          ${f['Opening Hours'] ? `<span class="bar-open">${f['Opening Hours']}</span>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── FILTER ───────────────────────────────────────────────────────────────────
+  function filterEvents() {
+    let filtered = allEvents.filter(ev => {
+      const d = ev.fields.Date;
+      if (!d) return false;
+      if (activeFilter === 'today')   return isToday(d);
+      if (activeFilter === 'weekend') return isThisWeekend(d);
+      if (activeFilter === 'week')    return isThisWeek(d);
+      return true;
+    });
+    filtered.sort((a,b) => new Date(a.fields.Date) - new Date(b.fields.Date));
+    filtered.sort((a,b) => (b.fields.Featured ? 1 : 0) - (a.fields.Featured ? 1 : 0));
+    return filtered;
+  }
+
+  // ── VISIBILITY ───────────────────────────────────────────────────────────────
+  function updateVisibility() {
+    document.getElementById('clubsSection').style.display = (activeType === 'bars')  ? 'none' : 'block';
+    document.getElementById('barsSection').style.display  = (activeType === 'clubs') ? 'none' : 'block';
+    const events = filterEvents();
+    document.getElementById('clubsLabel').textContent =
+      `Clubs — ${events.length} Event${events.length !== 1 ? 's' : ''}`;
+    renderEvents(events);
+  }
+
+  function updateDateDisplay() {
+    document.getElementById('dateMain').textContent = formatDate(new Date());
+    const events = filterEvents();
+    document.getElementById('dateSub').textContent =
+      `${events.length} Event${events.length !== 1 ? 's' : ''} ${
+        activeFilter === 'today'   ? 'heute Nacht' :
+        activeFilter === 'weekend' ? 'dieses Wochenende' : 'diese Woche'
+      }`;
+  }
+
+  // ── INIT ─────────────────────────────────────────────────────────────────────
+  async function init() {
+    try {
+      const [eventRecords, venueRecords] = await Promise.all([
+        fetchTable(CONFIG.tables.events),
+        fetchTable(CONFIG.tables.venues)
+      ]);
+
+      allEvents = eventRecords;
+      allVenues = venueRecords;
+
+      // Build club name -> ticket URL lookup
+      venueRecords.forEach(v => {
+        const name = v.fields.Name;
+        const url  = v.fields.Tickets;
+        if (name && url) venueTicketMap[name] = url;
+      });
+
+      updateDateDisplay();
+      updateVisibility();
+      renderBars(allVenues);
+
+    } catch (err) {
+      console.error(err);
+      const banner = document.getElementById('errorBanner');
+      banner.style.display = 'block';
+      banner.textContent = `Fehler beim Laden: ${err.message}`;
+      document.getElementById('eventList').innerHTML = '<div class="empty">Keine Daten verfügbar.</div>';
+      document.getElementById('barGrid').innerHTML   = '<div class="empty">Keine Daten verfügbar.</div>';
+    }
+  }
+
+  // ── LISTENERS ────────────────────────────────────────────────────────────────
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeFilter = tab.dataset.filter;
+      updateDateDisplay();
+      updateVisibility();
+    });
+  });
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeType = btn.dataset.type;
+      updateVisibility();
+    });
+  });
+
+  init();
+</script>
+</body>
+</html>
